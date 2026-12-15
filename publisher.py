@@ -71,8 +71,32 @@ def fetch_candidates(seen):
             }
     return sorted(items.values(), key=lambda x: x["published"], reverse=True)
 
+def validate_openai_key():
+    # Remove accidental spaces/newlines when a key is pasted into GitHub Secrets.
+    api_key = os.environ.get("OPENAI_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError("OPENAI_API_KEY is empty. Check GitHub Actions Secrets.")
+    response = requests.get(
+        "https://api.openai.com/v1/models",
+        headers={"Authorization": f"Bearer {api_key}"},
+        timeout=30
+    )
+    if response.status_code == 401:
+        try:
+            detail = response.json().get("error", {}).get("message", "The API key was rejected.")
+        except Exception:
+            detail = "The API key was rejected."
+        raise RuntimeError(
+            "OpenAI rejected OPENAI_API_KEY (401). Replace the GitHub Secret with the FULL Secret key copied when it was created—not the Tracking ID and not the masked key shown on the details page. Details: " + detail
+        )
+    if not response.ok:
+        raise RuntimeError(f"OpenAI key check failed ({response.status_code}): {response.text[:500]}")
+    print("OpenAI API key check: OK")
+    return api_key
+
+
 def ai_article(item):
-    api_key = os.environ["OPENAI_API_KEY"]
+    api_key = os.environ["OPENAI_API_KEY"].strip()
     prompt = {
         "source_title": item["title"],
         "source_summary": item["summary"],
@@ -125,6 +149,8 @@ def main():
     missing = [k for k in required if not os.environ.get(k)]
     if missing:
         raise RuntimeError("Missing GitHub Actions secrets: " + ", ".join(missing))
+    # Validate credentials before collecting or marking any news as seen.
+    validate_openai_key()
     state = load_state()
     seen = set(state.get("seen", []))
     candidates = fetch_candidates(seen)
