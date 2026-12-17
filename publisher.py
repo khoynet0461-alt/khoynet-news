@@ -6,7 +6,7 @@ import feedparser
 import xmlrpc.client
 from xmlrpc.client import DateTime
 
-BLOGFA_ENDPOINT = "https://www.blogfa.com/api/metaweblog.ashx"
+BLOGFA_ENDPOINT = "http://www.blogfa.com/api/metaweblog.ashx"
 STATE_FILE = "state.json"
 MAX_POSTS_PER_RUN = 2
 MAX_AGE_HOURS = 36
@@ -133,6 +133,34 @@ def ai_article(item):
     body += footer
     return {"title": title[:180], "description": body, "categories": [data.get("category", "اخبار") or "اخبار"]}
 
+def probe_blogfa_endpoint():
+    """Inspect redirects without following them or exposing credentials."""
+    payload = """<?xml version="1.0"?><methodCall><methodName>blogger.getUsersBlogs</methodName><params><param><value><string></string></value></param><param><value><string></string></value></param><param><value><string></string></value></param></params></methodCall>"""
+    for url in (
+        "http://www.blogfa.com/api/metaweblog.ashx",
+        "https://www.blogfa.com/api/metaweblog.ashx",
+        "http://blogfa.com/api/metaweblog.ashx",
+        "https://blogfa.com/api/metaweblog.ashx",
+    ):
+        try:
+            response = requests.post(
+                url, data=payload.encode("utf-8"),
+                headers={"Content-Type": "text/xml"},
+                allow_redirects=False, timeout=20
+            )
+            location = response.headers.get("Location", "")
+            from urllib.parse import urlsplit
+            parsed = urlsplit(location)
+            safe_location = (parsed.scheme + "://" + parsed.netloc + parsed.path) if parsed.scheme else parsed.path
+            print(
+                "Blogfa endpoint probe:",
+                url, "status=", response.status_code,
+                "location=", safe_location or "(none)",
+                "content_type=", response.headers.get("Content-Type", "(none)")
+            )
+        except Exception as exc:
+            print("Blogfa endpoint probe failed:", url, type(exc).__name__)
+
 def validate_blogfa_login():
     """Check Blogfa credentials without creating or publishing any post."""
     username = os.environ["BLOGFA_USERNAME"].strip()
@@ -181,6 +209,7 @@ def main():
         raise RuntimeError("Missing GitHub Actions secrets: " + ", ".join(missing))
     # Validate credentials before collecting or marking any news as seen.
     validate_openai_key()
+    probe_blogfa_endpoint()
     validate_blogfa_login()
     state = load_state()
     seen = set(state.get("seen", []))
