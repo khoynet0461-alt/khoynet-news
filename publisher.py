@@ -372,7 +372,8 @@ footer strong{{color:#fff;font-size:16px}}
 <a class="contact-line" href="tel:09338264882">تلفن همراه: ۰۹۳۳۸۲۶۴۸۸۲</a>
 <a class="contact-line" href="tel:04436463359">تلفن ثابت: ۰۴۴۳۶۴۶۳۳۵۹</a>
 <p class="contact-line">نشانی: خوی، بلوار مطهری، روبه‌روی پمپ بنزین</p>
-<a class="contact-line" href="https://instagram.com/khoy00net" target="_blank" rel="noopener">اینستاگرام: @khoy00net</a>
+<a class="contact-line" href="https://instagram.com/khoy.net_cafenet" target="_blank" rel="noopener">اینستاگرام: @khoy.net_cafenet</a>
+        <a class="contact-line" href="https://t.me/khoy00net" target="_blank" rel="noopener">تلگرام: @khoy00net</a>
 <p>ساعت کاری: ۸ تا ۱۴ و ۱۶ تا ۲۱</p>
 </section>
 </aside>
