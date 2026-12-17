@@ -6,8 +6,9 @@ import feedparser
 import xmlrpc.client
 from xmlrpc.client import DateTime
 
-BLOGFA_ENDPOINT = "https://www.blogfa.com/api/metaweblog.ashx"
 STATE_FILE = "state.json"
+SITE_DIR = "docs"
+POSTS_FILE = os.path.join(SITE_DIR, "posts.json")
 MAX_POSTS_PER_RUN = 2
 MAX_AGE_HOURS = 36
 
@@ -217,15 +218,65 @@ def publish(post):
     post["dateCreated"] = datetime.now(timezone.utc).replace(tzinfo=None)
     return server.metaWeblog.newPost(blogid, username, password, post, True)
 
+def load_site_posts():
+    try:
+        with open(POSTS_FILE, encoding="utf-8") as f:
+            data = json.load(f)
+            return data if isinstance(data, list) else []
+    except Exception:
+        return []
+
+def publish_to_site(post, item):
+    """Publish a permanent, public article to the GitHub Pages site."""
+    os.makedirs(SITE_DIR, exist_ok=True)
+    posts = load_site_posts()
+    slug = hashlib.sha256(item["link"].encode("utf-8")).hexdigest()[:16]
+    if any(p.get("slug") == slug for p in posts):
+        return slug
+    posts.insert(0, {
+        "slug": slug,
+        "title": post["title"],
+        "body": post["description"],
+        "category": (post.get("categories") or ["اخبار"])[0],
+        "source": item["source"],
+        "source_url": item["link"],
+        "published": datetime.now(timezone.utc).isoformat(),
+        "source_published": item["published"],
+    })
+    posts = posts[:500]
+    with open(POSTS_FILE, "w", encoding="utf-8") as f:
+        json.dump(posts, f, ensure_ascii=False, indent=2)
+    cards = []
+    for p in posts:
+        title = html.escape(p.get("title", "خبر"))
+        category = html.escape(p.get("category", "اخبار"))
+        date = html.escape((p.get("published", "")[:10]))
+        body = p.get("body", "")
+        cards.append(
+            f'<article class="post"><div class="meta">{category} · {date}</div>'
+            f'<h2>{title}</h2><div class="body">{body}</div>'
+            f'<p class="source">منبع: <a href="{html.escape(p.get("source_url", ""), quote=True)}" target="_blank" rel="noopener">مشاهده خبر اصلی</a></p></article>'
+        )
+    content = "\\n".join(cards) if cards else '<p class="empty">هنوز خبری منتشر نشده است. خبرهای تازه به‌صورت خودکار در این صفحه قرار می‌گیرند.</p>'
+    page = f'''<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>خوی.نت | اخبار، اطلاعیه‌ها و فناوری</title>
+<meta name="description" content="آخرین اخبار خوی، آذربایجان، استخدامی‌ها، ثبت‌نام‌ها و فناوری در خوی.نت">
+<style>
+*{{box-sizing:border-box}}body{{margin:0;background:#f3f5f7;color:#20242a;font-family:Tahoma,Arial,sans-serif;line-height:2}}
+header{{background:#111827;color:#fff;padding:32px 18px;text-align:center}}header h1{{margin:0;font-size:30px}}header p{{margin:5px 0 0;color:#d1d5db}}
+main{{max-width:900px;margin:26px auto;padding:0 14px}}.post{{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:22px;margin:0 0 18px;box-shadow:0 3px 12px #00000008}}
+.post h2{{font-size:21px;line-height:1.7;margin:6px 0 12px}}.meta,.source{{color:#6b7280;font-size:13px}}.body img{{max-width:100%;height:auto}}.body a{{color:#075985}}footer{{text-align:center;color:#6b7280;padding:25px}}.empty{{text-align:center;background:#fff;padding:30px;border-radius:12px}}
+</style></head><body><header><h1>خوی.نت</h1><p>اخبار خوی، اطلاعیه‌ها، استخدامی‌ها و فناوری</p></header>
+<main><h2>آخرین خبرها</h2>{content}</main><footer>خوی.نت | این مطالب با ذکر منبع بازنشر و خلاصه شده‌اند.</footer></body></html>'''
+    with open(os.path.join(SITE_DIR, "index.html"), "w", encoding="utf-8") as f:
+        f.write(page)
+    return slug
+
 def main():
-    required = ["OPENAI_API_KEY", "BLOGFA_USERNAME", "BLOGFA_PASSWORD"]
-    missing = [k for k in required if not os.environ.get(k)]
-    if missing:
-        raise RuntimeError("Missing GitHub Actions secrets: " + ", ".join(missing))
-    # Validate credentials before collecting or marking any news as seen.
+    if not os.environ.get("OPENAI_API_KEY", "").strip():
+        raise RuntimeError("Missing OPENAI_API_KEY GitHub Secret.")
     validate_openai_key()
-    probe_blogfa_endpoint()
-    validate_blogfa_login()
     state = load_state()
     seen = set(state.get("seen", []))
     candidates = fetch_candidates(seen)
@@ -238,16 +289,22 @@ def main():
             if not post:
                 seen.add(item["key"])
                 continue
-            post_id = publish(post)
-            print(f"Published: {post['title']} (post id: {post_id})")
+            post_id = publish_to_site(post, item)
+            print(f"Published to Khoynet public news site: {post['title']} (id: {post_id})")
             seen.add(item["key"])
             published += 1
             time.sleep(2)
         except Exception as exc:
-            print(f"Could not process {item['link']}: {exc}")
+            print(f"Could not process {item['link']}: {type(exc).__name__}: {exc}")
     state["seen"] = list(seen)
     save_state(state)
-    print(f"Run complete. Published {published}; checked {len(candidates)} candidates.")
+    # Keep an index available even on runs where no new articles are found.
+    if not os.path.exists(os.path.join(SITE_DIR, "index.html")):
+        publish_to_site(
+            {"title": "خوی.نت", "description": "اخبار و اطلاعیه‌های تازه به‌زودی منتشر می‌شوند.", "categories": ["اطلاعیه"]},
+            {"link": "https://khoynet.blogfa.com/", "source": "خوی.نت", "published": datetime.now(timezone.utc).isoformat()}
+        )
+    print(f"Run complete. Published {published} new articles to the public site; checked {len(candidates)} candidates.")
 
 if __name__ == "__main__":
     main()
