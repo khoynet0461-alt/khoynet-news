@@ -514,7 +514,7 @@ def main():
             {"title": "خوی.نت", "description": "اخبار و اطلاعیه‌های تازه به‌زودی منتشر می‌شوند.", "categories": ["اطلاعیه"]},
             {"link": "https://khoynet.blogfa.com/", "source": "خوی.نت", "published": datetime.now(timezone.utc).isoformat()}
         )
-    # Rebuild the homepage on every run, even when no new article was found.
+    # Rebuild the homepage on every run, even when no new article was found. Existing restored articles are retained.
     current_posts = load_site_posts()
     if current_posts:
         latest = current_posts[0]
