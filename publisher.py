@@ -269,24 +269,133 @@ def publish_to_site(post, item):
         date = html.escape((p.get("published", "")[:10]))
         body = p.get("body", "")
         cards.append(
-            f'<article class="post"><div class="meta">{category} · {date}</div>'
+            f'<article class="post" data-category="{category}">'
+            f'<div class="meta"><span>{category}</span><span>{date}</span></div>'
             f'<h2>{title}</h2><div class="body">{body}</div>'
-            f'<p class="source">منبع: <a href="{html.escape(p.get("source_url", ""), quote=True)}" target="_blank" rel="noopener">مشاهده خبر اصلی</a></p></article>'
+            f'<p class="source">منبع: <a href="{html.escape(p.get("source_url", ""), quote=True)}" target="_blank" rel="noopener noreferrer">مشاهده خبر اصلی</a></p></article>'
         )
-    content = "\\n".join(cards) if cards else '<p class="empty">هنوز خبری منتشر نشده است. خبرهای تازه به‌صورت خودکار در این صفحه قرار می‌گیرند.</p>'
+    content = "\n".join(cards) if cards else '<div class="empty"><strong>به خوی.نت خوش آمدید</strong><p>خبرهای تازه خوی، آذربایجان، استخدامی‌ها و فناوری به‌صورت خودکار در این صفحه منتشر می‌شوند.</p></div>'
     page = f'''<!doctype html>
-<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>خوی.نت | اخبار، اطلاعیه‌ها و فناوری</title>
-<meta name="description" content="آخرین اخبار خوی، آذربایجان، استخدامی‌ها، ثبت‌نام‌ها و فناوری در خوی.نت">
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>خوی.نت | رسانه خبری خوی، استخدامی‌ها و فناوری</title>
+<meta name="description" content="آخرین اخبار شهرستان خوی و آذربایجان، اطلاعیه‌های استخدامی و ثبت‌نام، دانشگاه، فناوری و هوش مصنوعی؛ همراه با خدمات کافی‌نت خوی.نت.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://khoynet0461-alt.github.io/khoynet-news/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="خوی.نت | رسانه خبری خوی">
+<meta property="og:description" content="اخبار خوی، آذربایجان، استخدامی‌ها، ثبت‌نام‌ها و فناوری">
+<meta property="og:url" content="https://khoynet0461-alt.github.io/khoynet-news/">
+<meta name="theme-color" content="#102b35">
 <style>
-*{{box-sizing:border-box}}body{{margin:0;background:#f3f5f7;color:#20242a;font-family:Tahoma,Arial,sans-serif;line-height:2}}
-header{{background:#111827;color:#fff;padding:32px 18px;text-align:center}}header h1{{margin:0;font-size:30px}}header p{{margin:5px 0 0;color:#d1d5db}}
-main{{max-width:900px;margin:26px auto;padding:0 14px}}.post{{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:22px;margin:0 0 18px;box-shadow:0 3px 12px #00000008}}
-.post h2{{font-size:21px;line-height:1.7;margin:6px 0 12px}}.meta,.source{{color:#6b7280;font-size:13px}}.body img{{max-width:100%;height:auto}}.body a{{color:#075985}}footer{{text-align:center;color:#6b7280;padding:25px}}.empty{{text-align:center;background:#fff;padding:30px;border-radius:12px}}
-</style></head><body><header><h1>خوی.نت</h1><p>اخبار خوی، اطلاعیه‌ها، استخدامی‌ها و فناوری</p></header>
-<main><h2>آخرین خبرها</h2>{content}</main><footer>خوی.نت | این مطالب با ذکر منبع بازنشر و خلاصه شده‌اند.</footer></body></html>'''
+:root{{--ink:#172b33;--muted:#667780;--teal:#126b68;--gold:#d7a84b;--paper:#f4f6f4;--line:#e3e9e6}}
+*{{box-sizing:border-box}}
+html{{scroll-behavior:smooth}}
+body{{margin:0;background:var(--paper);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.9}}
+a{{color:var(--teal);text-decoration:none}}
+.topbar{{background:#0c2028;color:#dce8e6;font-size:12px;padding:7px 16px;text-align:center}}
+header{{background:linear-gradient(125deg,#102b35,#155b58);color:#fff;padding:32px 18px 26px}}
+.head-inner{{max-width:1120px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap}}
+.brand{{display:flex;align-items:center;gap:14px}}
+.logo{{width:58px;height:58px;border:1px solid #ffffff55;border-radius:18px;display:grid;place-items:center;color:var(--gold);font-size:27px;font-weight:bold}}
+h1{{font-size:32px;margin:0;letter-spacing:-1px}}
+.tagline{{margin:3px 0 0;color:#d4e4df;font-size:14px}}
+.head-note{{border-right:3px solid var(--gold);padding-right:13px;color:#e8efeb;font-size:13px}}
+nav{{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;box-shadow:0 3px 12px #102b3508}}
+.nav-inner{{max-width:1120px;margin:auto;padding:0 14px;display:flex;gap:7px;overflow:auto;white-space:nowrap}}
+nav a{{padding:13px 12px;color:#36515a;font-size:13px}}
+nav a:hover{{color:var(--teal)}}
+.wrap{{max-width:1120px;margin:26px auto;padding:0 15px}}
+.hero{{background:#fff;border:1px solid var(--line);border-radius:20px;padding:23px 25px;margin-bottom:22px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}}
+.hero h2{{margin:0 0 5px;font-size:22px}}
+.hero p{{margin:0;color:var(--muted);font-size:14px}}
+.pill{{display:inline-block;background:#e8f2ef;color:#155b58;border-radius:30px;padding:7px 13px;font-size:12px}}
+.layout{{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:20px;align-items:start}}
+.section-title{{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 13px}}
+.section-title h2{{font-size:20px;margin:0}}
+.search{{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;font-size:13px;margin-bottom:12px;outline-color:var(--teal)}}
+.filters{{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:15px}}
+.filter{{border:1px solid var(--line);background:#fff;color:#36515a;border-radius:30px;padding:7px 12px;font:inherit;font-size:12px;cursor:pointer}}
+.filter.active,.filter:hover{{background:var(--teal);border-color:var(--teal);color:#fff}}
+.post{{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 21px;margin-bottom:14px;box-shadow:0 5px 20px #102b3506}}
+.post h2{{font-size:18px;line-height:1.8;margin:8px 0 10px;color:#18343d}}
+.meta{{display:flex;gap:12px;align-items:center;color:var(--muted);font-size:11px}}
+.meta span:first-child{{background:#edf5f2;color:#17625d;padding:2px 9px;border-radius:20px}}
+.body{{font-size:14px;overflow-wrap:anywhere}}
+.body img{{max-width:100%;height:auto;border-radius:10px}}
+.body a{{text-decoration:underline}}
+.source{{border-top:1px solid #eef1ef;padding-top:10px;margin:14px 0 0;color:var(--muted);font-size:12px}}
+.side-card{{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}}
+.side-card h3{{font-size:16px;margin:0 0 12px}}
+.side-card p,.side-card li{{font-size:13px;color:#53656b;margin:5px 0}}
+.side-card ul{{padding-right:18px;margin:0}}
+.contact-line{{display:block;padding:8px 0;border-bottom:1px solid #eef1ef;font-size:13px;direction:rtl}}
+.contact-line:last-child{{border:0}}
+.service-tags{{display:flex;flex-wrap:wrap;gap:6px}}
+.service-tags span{{background:#f0f4f2;padding:5px 8px;border-radius:8px;font-size:11px;color:#48615f}}
+.empty{{background:#fff;border:1px dashed #cbd8d2;border-radius:16px;padding:30px;text-align:center;color:var(--muted)}}
+footer{{background:#0c2028;color:#d5e2de;margin-top:35px;padding:25px 16px;text-align:center;font-size:12px}}
+footer strong{{color:#fff;font-size:16px}}
+@media(max-width:760px){{.layout{{grid-template-columns:1fr}}.head-note{{display:none}}header{{padding:25px 16px}}h1{{font-size:27px}}.hero{{padding:18px}}.post{{padding:17px}}}}
+</style>
+</head>
+<body>
+<div class="topbar">رسانه محلی خوی | اخبار، اطلاعیه‌ها و خدمات اینترنتی</div>
+<header><div class="head-inner">
+<div class="brand"><div class="logo">خ</div><div><h1>خوی.نت</h1><p class="tagline">صدای خبرهای خوی و آذربایجان؛ سریع، روشن و کاربردی</p></div></div>
+<div class="head-note">اخبار روز • فرصت‌های ثبت‌نام • استخدامی‌ها • فناوری</div>
+</div></header>
+<nav><div class="nav-inner">
+<a href="#latest">آخرین خبرها</a><a href="#services">خدمات کافی‌نت</a><a href="#local">اخبار خوی و آذربایجان</a><a href="#contact">تماس با ما</a>
+</div></nav>
+<div class="wrap">
+<section class="hero"><div><h2>به پایگاه خبری خوی.نت خوش آمدید</h2><p>خبرهای مهم و اطلاعیه‌های کاربردی را یک‌جا دنبال کنید.</p></div><span class="pill">به‌روزرسانی خودکار هر ۳۰ دقیقه</span></section>
+<div class="layout">
+<section id="latest">
+<div class="section-title"><h2>آخرین خبرها و اطلاعیه‌ها</h2><span class="pill">{len(posts)} مطلب</span></div>
+<input id="searchNews" class="search" type="search" placeholder="جست‌وجو در عنوان و متن خبرها...">
+<div class="filters">
+<button class="filter active" data-filter="all">همه خبرها</button>
+<button class="filter" data-filter="استخدام">استخدامی</button>
+<button class="filter" data-filter="ثبت‌نام">ثبت‌نام</button>
+<button class="filter" data-filter="خوی">خوی و منطقه</button>
+<button class="filter" data-filter="فناوری">فناوری</button>
+</div>
+<div id="newsList">{content}</div>
+</section>
+<aside>
+<section class="side-card" id="services"><h3>خدمات کافی‌نت خوی.نت</h3><p>خدمات اینترنتی و امور آنلاین</p><div class="service-tags"><span>ثبت‌نام اینترنتی</span><span>چاپ رنگی و سیاه‌وسفید</span><span>فتوکپی</span><span>اسکن</span><span>فکس</span><span>طراحی و چاپ</span><span>A4 / A3 / A5</span></div></section>
+<section class="side-card" id="local"><h3>حوزه‌های خبری</h3><ul><li>اخبار شهرستان خوی</li><li>آذربایجان غربی و شرقی</li><li>استخدام و آزمون‌ها</li><li>ثبت‌نام دانشگاه و مدارس</li><li>فناوری، اینترنت و هوش مصنوعی</li><li>اطلاعیه‌های خدمات عمومی</li></ul></section>
+<section class="side-card" id="contact"><h3>ارتباط با خوی.نت</h3>
+<a class="contact-line" href="tel:09338264882">تلفن همراه: ۰۹۳۳۸۲۶۴۸۸۲</a>
+<a class="contact-line" href="tel:04436463359">تلفن ثابت: ۰۴۴۳۶۴۶۳۳۵۹</a>
+<p class="contact-line">نشانی: خوی، بلوار مطهری، روبه‌روی پمپ بنزین</p>
+<a class="contact-line" href="https://instagram.com/khoy00net" target="_blank" rel="noopener">اینستاگرام: @khoy00net</a>
+<p>ساعت کاری: ۸ تا ۱۴ و ۱۶ تا ۲۱</p>
+</section>
+</aside>
+</div>
+</div>
+<footer><strong>خوی.نت</strong><p>رسانه اطلاع‌رسانی خوی و خدمات اینترنتی</p><p>مطالب خبری با ذکر منبع منتشر می‌شوند؛ برای جزئیات ثبت‌نام و مهلت‌ها، اطلاعیه اصلی را بررسی کنید.</p></footer>
+<script>
+const buttons=[...document.querySelectorAll('.filter')],search=document.getElementById('searchNews'),cards=[...document.querySelectorAll('.post')];
+let active='all';
+function applyFilters(){const q=(search.value||'').toLocaleLowerCase();cards.forEach(card=>{const cat=(card.dataset.category||'').toLocaleLowerCase(),txt=card.innerText.toLocaleLowerCase();const catOk=active==='all'||cat.includes(active.toLocaleLowerCase())||(active==='خوی'&&/خوی|آذربایجان/.test(txt));card.hidden=!(catOk&&txt.includes(q));});}
+buttons.forEach(b=>b.addEventListener('click',()=>{active=b.dataset.filter;buttons.forEach(x=>x.classList.toggle('active',x===b));applyFilters();}));
+search.addEventListener('input',applyFilters);
+</script>
+</body></html>'''
     with open(os.path.join(SITE_DIR, "index.html"), "w", encoding="utf-8") as f:
         f.write(page)
+    with open(os.path.join(SITE_DIR, "robots.txt"), "w", encoding="utf-8") as f:
+        f.write("User-agent: *\nAllow: /\nSitemap: https://khoynet0461-alt.github.io/khoynet-news/sitemap.xml\n")
+    sitemap_urls = ['https://khoynet0461-alt.github.io/khoynet-news/']
+    sitemap_urls += [f'https://khoynet0461-alt.github.io/khoynet-news/#news-{p.get("slug","")}' for p in posts]
+    sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>{html.escape(u)}</loc></url>' for u in sitemap_urls) + '</urlset>'
+    with open(os.path.join(SITE_DIR, "sitemap.xml"), "w", encoding="utf-8") as f:
+        f.write(sitemap)
     return slug
 
 def main():
