@@ -1,4 +1,4 @@
-import os, json, time, hashlib, re, html
+import os, json, time, hashlib, re, html, difflib
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
 import requests
