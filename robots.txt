@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://khoynet0461-alt.github.io/khoynet-news/sitemap.xml
