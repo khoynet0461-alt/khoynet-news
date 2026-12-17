@@ -80,8 +80,8 @@ def normalize_title(value):
     value = clean(value).lower()
     value = re.sub(r"[\\u0640\\u064b-\\u065f\\u0670]", "", value)
     value = value.replace("ي", "ی").replace("ك", "ک")
-    value = re.sub(r"[^\\w\\s]", " ", value)
-    return re.sub(r"\\s+", " ", value).strip()
+    value = re.sub(r"[^\w\s]", " ", value)
+    return re.sub(r"\s+", " ", value).strip()
 
 def fetch_candidates(seen):
     now = datetime.now(timezone.utc)
@@ -92,7 +92,7 @@ def fetch_candidates(seen):
         for p in existing_posts
         if p.get("title")
     ]
-    # Titles remembered in state prevent repeats even if a publisher changes its URL.
+    # Existing published headlines prevent repeats even when syndicated copies use different URLs.
     # Query every topic independently so a broad feed cannot hide specialized notices.
     for q in QUERIES:
         try:
