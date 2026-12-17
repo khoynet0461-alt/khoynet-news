@@ -6,7 +6,7 @@ import feedparser
 import xmlrpc.client
 from xmlrpc.client import DateTime
 
-BLOGFA_ENDPOINT = "http://www.blogfa.com/api/metaweblog.ashx"
+BLOGFA_ENDPOINT = "https://www.blogfa.com/api/metaweblog.ashx"
 STATE_FILE = "state.json"
 MAX_POSTS_PER_RUN = 2
 MAX_AGE_HOURS = 36
