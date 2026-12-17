@@ -9,16 +9,45 @@ from xmlrpc.client import DateTime
 STATE_FILE = "state.json"
 SITE_DIR = "docs"
 POSTS_FILE = os.path.join(SITE_DIR, "posts.json")
-MAX_POSTS_PER_RUN = 2
-MAX_AGE_HOURS = 36
+MAX_POSTS_PER_RUN = 5
+MAX_AGE_HOURS = 72
 AI_RATE_LIMITED = False
 
 QUERIES = [
-    '"ثبت نام" OR استخدام OR آزمون OR "مهلت ثبت نام" OR یارانه OR خودرو OR دانشگاه ایران',
-    'خوی اخبار شهرستان خوی شهرداری فرمانداری آموزش و پرورش',
-    'آذربایجان غربی خبر استخدام ثبت نام استانداری',
-    'آذربایجان شرقی خبر استخدام ثبت نام',
-    'فناوری اینترنت هوش مصنوعی ایران',
+    # استخدام و آزمون‌های استخدامی؛ هم خبر شروع، هم دفترچه، اصلاحیه، تمدید، کارت و نتایج
+    '"آزمون استخدامی" OR "استخدام" OR "جذب نیرو" OR "فراخوان جذب" ایران',
+    '"دفترچه آزمون" OR "اصلاحیه دفترچه" OR "تمدید مهلت ثبت نام" استخدام',
+    '"کارت ورود به جلسه" OR "اعلام نتایج" آزمون استخدامی',
+    'site:hrtc.ir استخدام OR آزمون OR ثبت نام OR اطلاعیه',
+    'site:sanjesh.org استخدام OR آزمون OR ثبت نام OR اطلاعیه',
+    'site:aro.gov.ir استخدام OR مجوز استخدام OR آزمون',
+    'استخدام آموزش و پرورش آزمون فرهنگیان جذب معلم ثبت نام',
+    'استخدام وزارت بهداشت دانشگاه علوم پزشکی بهورز پرستار آزمون',
+    'استخدام بانک ها شرکت های دولتی شهرداری ها تامین اجتماعی',
+    # دانشگاه، مدرسه، کنکور، پذیرش و آزمون‌های آموزشی
+    '"ثبت نام دانشگاه" OR "پذیرش دانشجو" OR "انتخاب رشته" ایران',
+    'کنکور سراسری کارشناسی ارشد دکتری پیام نور علمی کاربردی ثبت نام',
+    'site:sanjesh.org کنکور دانشگاه پذیرش کارت نتایج',
+    'site:azmoon.iau.ir ثبت نام دانشگاه آزاد آزمون',
+    'ثبت نام مدارس سنجش دانش آموزان هدایت تحصیلی آزمون مدارس',
+    'امتحانات نهایی سوابق تحصیلی ترمیم معدل ثبت نام',
+    # سامانه‌ها و خدماتی که کاربران کافی‌نت معمولاً نیاز دارند
+    'ثبت نام سامانه دولتی مهلت تمدید نام نویسی ایران',
+    'یارانه کالابرگ دهک اعتراض ثبت نام سامانه',
+    'وام ازدواج وام فرزندآوری ثبت نام سامانه',
+    'سایپا ایران خودرو فروش فوری پیش فروش ثبت نام خودرو',
+    'ثنا ابلاغ قضایی سامانه عدل ایران ثبت نام',
+    'سامانه املاک اسکان خوداظهاری ثبت نام مهلت',
+    'تامین اجتماعی بیمه بازنشستگی خدمات غیرحضوری ثبت نام',
+    'مالیات اظهارنامه مالیاتی سامانه مودیان ثبت نام',
+    'کارت سوخت حج عمره گذرنامه ثبت نام سامانه',
+    'آزمون وکالت نظام مهندسی نظام پزشکی سردفتری ثبت نام',
+    # خبرهای محلی و منطقه‌ای
+    'خوی اخبار شهرستان خوی فرمانداری شهرداری آموزش و پرورش دانشگاه',
+    'آذربایجان غربی استخدام ثبت نام دانشگاه اطلاعیه استانداری',
+    'آذربایجان شرقی استخدام ثبت نام دانشگاه اطلاعیه استانداری',
+    # فناوری کاربردی و خدمات دیجیتال
+    'فناوری اینترنت هوش مصنوعی خدمات دولت الکترونیک ایران',
 ]
 
 def rss_url(q):
@@ -47,31 +76,72 @@ def save_state(state):
     with open(STATE_FILE, "w", encoding="utf-8") as f:
         json.dump(state, f, ensure_ascii=False, indent=2)
 
+def normalize_title(value):
+    value = clean(value).lower()
+    value = re.sub(r"[\\u0640\\u064b-\\u065f\\u0670]", "", value)
+    value = value.replace("ي", "ی").replace("ك", "ک")
+    value = re.sub(r"[^\\w\\s]", " ", value)
+    return re.sub(r"\\s+", " ", value).strip()
+
 def fetch_candidates(seen):
     now = datetime.now(timezone.utc)
     items = {}
+    existing_posts = load_site_posts()
+    existing_titles = [
+        normalize_title(p.get("title", ""))
+        for p in existing_posts
+        if p.get("title")
+    ]
+    # Titles remembered in state prevent repeats even if a publisher changes its URL.
+    # Query every topic independently so a broad feed cannot hide specialized notices.
     for q in QUERIES:
-        feed = feedparser.parse(rss_url(q))
+        try:
+            feed = feedparser.parse(rss_url(q))
+        except Exception as exc:
+            print(f"RSS query failed: {q[:55]}: {type(exc).__name__}")
+            continue
+        if getattr(feed, "bozo", False):
+            print(f"RSS feed warning: {q[:55]}")
         for e in feed.entries:
             link = e.get("link", "").strip()
             title = clean(e.get("title", ""))
             summary = clean(e.get("summary", ""))
             if not link or not title:
                 continue
-            key = hashlib.sha256(link.encode()).hexdigest()
-            if key in seen:
-                continue
             published = entry_time(e)
-            if now - published > timedelta(hours=MAX_AGE_HOURS):
+            age = now - published
+            if age > timedelta(hours=MAX_AGE_HOURS) or age < timedelta(days=-1):
                 continue
-            if len(summary) < 35:
+            if len(summary) < 25:
+                continue
+            normalized = normalize_title(title)
+            # Similarity check blocks syndicated copies with different tracking URLs.
+            if any(
+                difflib.SequenceMatcher(None, normalized, old).ratio() >= 0.90
+                for old in existing_titles
+            ):
+                continue
+            key = hashlib.sha256(link.encode()).hexdigest()
+            if key in seen or key in items:
                 continue
             items[key] = {
-                "key": key, "title": title, "summary": summary[:1800],
-                "link": link, "published": published.isoformat(),
+                "key": key, "title": title, "normalized_title": normalized,
+                "summary": summary[:2200], "link": link,
+                "published": published.isoformat(),
                 "source": clean(e.get("source", {}).get("title", "")) or "Google News RSS"
             }
-    return sorted(items.values(), key=lambda x: x["published"], reverse=True)
+    # Collapse near-identical headlines found across multiple feeds in this run.
+    ordered = sorted(items.values(), key=lambda x: x["published"], reverse=True)
+    unique = []
+    for item in ordered:
+        if any(
+            difflib.SequenceMatcher(None, item["normalized_title"], old["normalized_title"]).ratio() >= 0.90
+            for old in unique
+        ):
+            continue
+        unique.append(item)
+    print(f"RSS scan: checked {len(QUERIES)} topic queries; {len(unique)} unique recent candidates.")
+    return unique[:100]
 
 def validate_openai_key():
     # Remove accidental spaces/newlines when a key is pasted into GitHub Secrets.
