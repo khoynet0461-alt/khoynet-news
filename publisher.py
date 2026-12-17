@@ -11,6 +11,7 @@ SITE_DIR = "docs"
 POSTS_FILE = os.path.join(SITE_DIR, "posts.json")
 MAX_POSTS_PER_RUN = 2
 MAX_AGE_HOURS = 36
+AI_RATE_LIMITED = False
 
 QUERIES = [
     '"ثبت نام" OR استخدام OR آزمون OR "مهلت ثبت نام" OR یارانه OR خودرو OR دانشگاه ایران',
@@ -119,6 +120,21 @@ def ai_article(item):
             ]
         }, timeout=90
     )
+    global AI_RATE_LIMITED
+    if r.status_code == 429 or AI_RATE_LIMITED:
+        AI_RATE_LIMITED = True
+        print("OpenAI returned 429; publishing an attributed RSS summary instead of dropping the news.")
+        safe_title = html.escape(item["title"])
+        safe_summary = html.escape(item["summary"])
+        safe_source = html.escape(item["source"])
+        safe_url = html.escape(item["link"], quote=True)
+        body = (
+            f"<p><strong>{safe_title}</strong></p>"
+            f"<p>{safe_summary}</p>"
+            f"<p>این مطلب خلاصه‌ای از منبع خبری است و جزئیات آن مستقلاً تأیید نشده است.</p>"
+            f"<p>منبع: {safe_source} | <a href=\"{safe_url}\">مشاهده خبر اصلی</a></p>"
+        )
+        return {"title": item["title"][:180], "description": body, "categories": ["اخبار و اطلاعیه‌ها"]}
     r.raise_for_status()
     data = json.loads(r.json()["choices"][0]["message"]["content"])
     if not data.get("publish"):
