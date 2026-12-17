@@ -6,7 +6,7 @@ import feedparser
 import xmlrpc.client
 from xmlrpc.client import DateTime
 
-BLOGFA_ENDPOINT = "http://www.blogfa.com/api/metaweblog.ashx"
+BLOGFA_ENDPOINT = "https://www.blogfa.com/api/metaweblog.ashx"
 STATE_FILE = "state.json"
 MAX_POSTS_PER_RUN = 2
 MAX_AGE_HOURS = 36
@@ -134,32 +134,44 @@ def ai_article(item):
     return {"title": title[:180], "description": body, "categories": [data.get("category", "اخبار") or "اخبار"]}
 
 def probe_blogfa_endpoint():
-    """Inspect redirects without following them or exposing credentials."""
+    """Test the documented HTTPS endpoint with neutral and browser-like headers."""
     payload = """<?xml version="1.0"?><methodCall><methodName>blogger.getUsersBlogs</methodName><params><param><value><string></string></value></param><param><value><string></string></value></param><param><value><string></string></value></param></params></methodCall>"""
-    for url in (
-        "http://www.blogfa.com/api/metaweblog.ashx",
-        "https://www.blogfa.com/api/metaweblog.ashx",
-        "http://blogfa.com/api/metaweblog.ashx",
-        "https://blogfa.com/api/metaweblog.ashx",
-    ):
+    tests = [
+        ("default", {}),
+        ("browser", {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+            "Accept": "*/*",
+            "Referer": "https://www.blogfa.com/",
+        }),
+        ("livewriter", {
+            "User-Agent": "Windows Live Writer",
+            "Accept": "*/*",
+        }),
+    ]
+    for label, extra_headers in tests:
         try:
+            headers = {"Content-Type": "text/xml", "Connection": "close"}
+            headers.update(extra_headers)
             response = requests.post(
-                url, data=payload.encode("utf-8"),
-                headers={"Content-Type": "text/xml"},
-                allow_redirects=False, timeout=20
+                BLOGFA_ENDPOINT, data=payload.encode("utf-8"),
+                headers=headers, allow_redirects=False, timeout=20
             )
-            location = response.headers.get("Location", "")
-            from urllib.parse import urlsplit
-            parsed = urlsplit(location)
-            safe_location = (parsed.scheme + "://" + parsed.netloc + parsed.path) if parsed.scheme else parsed.path
+            snippet = clean(response.text)[:220]
             print(
-                "Blogfa endpoint probe:",
-                url, "status=", response.status_code,
-                "location=", safe_location or "(none)",
-                "content_type=", response.headers.get("Content-Type", "(none)")
+                "Blogfa HTTPS probe:", label,
+                "status=", response.status_code,
+                "content_type=", response.headers.get("Content-Type", "(none)"),
+                "body=", snippet or "(empty)"
             )
         except Exception as exc:
-            print("Blogfa endpoint probe failed:", url, type(exc).__name__)
+            print("Blogfa HTTPS probe failed:", label, type(exc).__name__)
+
+class BlogfaSafeTransport(xmlrpc.client.SafeTransport):
+    """Use HTTPS and a conventional browser user-agent for Blogfa's XML-RPC gateway."""
+    def send_headers(self, connection, headers):
+        headers.append(("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"))
+        headers.append(("Accept", "*/*"))
+        super().send_headers(connection, headers)
 
 def validate_blogfa_login():
     """Check Blogfa credentials without creating or publishing any post."""
@@ -167,7 +179,7 @@ def validate_blogfa_login():
     password = os.environ["BLOGFA_PASSWORD"].strip()
     try:
         server = xmlrpc.client.ServerProxy(
-            BLOGFA_ENDPOINT, allow_none=True, use_datetime=True
+            BLOGFA_ENDPOINT, transport=BlogfaSafeTransport(), allow_none=True, use_datetime=True
         )
         blogs = server.blogger.getUsersBlogs("", username, password)
     except xmlrpc.client.Fault as exc:
@@ -194,7 +206,7 @@ def validate_blogfa_login():
 def publish(post):
     username = os.environ["BLOGFA_USERNAME"]
     password = os.environ["BLOGFA_PASSWORD"]
-    server = xmlrpc.client.ServerProxy(BLOGFA_ENDPOINT, allow_none=True, use_datetime=True)
+    server = xmlrpc.client.ServerProxy(BLOGFA_ENDPOINT, transport=BlogfaSafeTransport(), allow_none=True, use_datetime=True)
     blogs = server.blogger.getUsersBlogs("", username, password)
     if not blogs:
         raise RuntimeError("Blogfa did not return a blog for this account.")
