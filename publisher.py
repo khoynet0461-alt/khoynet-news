@@ -134,42 +134,40 @@ def ai_article(item):
     return {"title": title[:180], "description": body, "categories": [data.get("category", "اخبار") or "اخبار"]}
 
 def probe_blogfa_endpoint():
-    """Test the documented HTTPS endpoint with neutral and browser-like headers."""
+    """Probe documented Blogfa endpoint variants without credentials."""
     payload = """<?xml version="1.0"?><methodCall><methodName>blogger.getUsersBlogs</methodName><params><param><value><string></string></value></param><param><value><string></string></value></param><param><value><string></string></value></param></params></methodCall>"""
-    tests = [
-        ("default", {}),
-        ("browser", {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
-            "Accept": "*/*",
-            "Referer": "https://www.blogfa.com/",
-        }),
-        ("livewriter", {
-            "User-Agent": "Windows Live Writer",
-            "Accept": "*/*",
-        }),
-    ]
-    for label, extra_headers in tests:
+    headers = {
+        "Content-Type": "text/xml",
+        "User-Agent": "Windows Live Writer",
+        "Accept": "*/*",
+        "Connection": "close",
+    }
+    urls = (
+        "http://www.blogfa.com/api/metaweblog.ashx",
+        "https://www.blogfa.com/api/metaweblog.ashx",
+        "http://blogfa.com/api/metaweblog.ashx",
+        "https://blogfa.com/api/metaweblog.ashx",
+        "https://www.blogfa.com/api/metaweblog.ashx/",
+        "https://blogfa.com/api/metaweblog.ashx/",
+    )
+    for url in urls:
         try:
-            headers = {"Content-Type": "text/xml", "Connection": "close"}
-            headers.update(extra_headers)
             response = requests.post(
-                BLOGFA_ENDPOINT, data=payload.encode("utf-8"),
-                headers=headers, allow_redirects=False, timeout=20
+                url, data=payload.encode("utf-8"), headers=headers,
+                allow_redirects=False, timeout=15
             )
-            snippet = clean(response.text)[:220]
-            location = response.headers.get("Location", "")
             from urllib.parse import urlsplit
+            location = response.headers.get("Location", "")
             parsed = urlsplit(location)
             safe_location = (parsed.scheme + "://" + parsed.netloc + parsed.path) if parsed.scheme else parsed.path
             print(
-                "Blogfa HTTPS probe:", label,
+                "Blogfa route probe:", url,
                 "status=", response.status_code,
                 "location=", safe_location or "(none)",
-                "content_type=", response.headers.get("Content-Type", "(none)"),
-                "body=", snippet or "(empty)"
+                "content_type=", response.headers.get("Content-Type", "(none)")
             )
         except Exception as exc:
-            print("Blogfa HTTPS probe failed:", label, type(exc).__name__)
+            print("Blogfa route probe failed:", url, type(exc).__name__)
 
 class BlogfaSafeTransport(xmlrpc.client.SafeTransport):
     """Use HTTPS and a conventional browser user-agent for Blogfa's XML-RPC gateway."""
