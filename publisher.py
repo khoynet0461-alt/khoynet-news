@@ -133,6 +133,36 @@ def ai_article(item):
     body += footer
     return {"title": title[:180], "description": body, "categories": [data.get("category", "اخبار") or "اخبار"]}
 
+def validate_blogfa_login():
+    """Check Blogfa credentials without creating or publishing any post."""
+    username = os.environ["BLOGFA_USERNAME"].strip()
+    password = os.environ["BLOGFA_PASSWORD"].strip()
+    try:
+        server = xmlrpc.client.ServerProxy(
+            BLOGFA_ENDPOINT, allow_none=True, use_datetime=True
+        )
+        blogs = server.blogger.getUsersBlogs("", username, password)
+    except xmlrpc.client.Fault as exc:
+        raise RuntimeError(
+            f"Blogfa login failed (XML-RPC {exc.faultCode}): {exc.faultString}"
+        ) from exc
+    except Exception as exc:
+        raise RuntimeError(
+            f"Could not connect to Blogfa XML-RPC endpoint: {type(exc).__name__}: {exc}"
+        ) from exc
+
+    if not blogs:
+        raise RuntimeError(
+            "Blogfa accepted the request but returned no blogs for this account. "
+            "Check BLOGFA_USERNAME and the blog account."
+        )
+
+    blog_name = blogs[0].get("blogName") or blogs[0].get("url") or "Blogfa blog"
+    print(f"Blogfa login check: OK; accessible blog: {blog_name}")
+    print("Blogfa test is read-only: no post was created or published.")
+    return blogs[0].get("blogid") or "khoynet"
+
+
 def publish(post):
     username = os.environ["BLOGFA_USERNAME"]
     password = os.environ["BLOGFA_PASSWORD"]
@@ -151,6 +181,7 @@ def main():
         raise RuntimeError("Missing GitHub Actions secrets: " + ", ".join(missing))
     # Validate credentials before collecting or marking any news as seen.
     validate_openai_key()
+    validate_blogfa_login()
     state = load_state()
     seen = set(state.get("seen", []))
     candidates = fetch_candidates(seen)
