@@ -35,6 +35,9 @@ jobs:
       - name: Collect, rewrite and publish news
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          BLOGFA_USERNAME: ${{ secrets.BLOGFA_USERNAME }}
+          BLOGFA_PASSWORD: ${{ secrets.BLOGFA_PASSWORD }}
+          BLOGFA_ENDPOINT: https://www.blogfa.com/api/metaweblog.ashx
         run: python publisher.py
 
       - name: Deploy public Khoynet news site
