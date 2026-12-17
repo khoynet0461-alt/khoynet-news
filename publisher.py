@@ -382,8 +382,8 @@ footer strong{{color:#fff;font-size:16px}}
 <script>
 const buttons=[...document.querySelectorAll('.filter')],search=document.getElementById('searchNews'),cards=[...document.querySelectorAll('.post')];
 let active='all';
-function applyFilters(){const q=(search.value||'').toLocaleLowerCase();cards.forEach(card=>{const cat=(card.dataset.category||'').toLocaleLowerCase(),txt=card.innerText.toLocaleLowerCase();const catOk=active==='all'||cat.includes(active.toLocaleLowerCase())||(active==='خوی'&&/خوی|آذربایجان/.test(txt));card.hidden=!(catOk&&txt.includes(q));});}
-buttons.forEach(b=>b.addEventListener('click',()=>{active=b.dataset.filter;buttons.forEach(x=>x.classList.toggle('active',x===b));applyFilters();}));
+function applyFilters(){{const q=(search.value||'').toLocaleLowerCase();cards.forEach(card=>{{const cat=(card.dataset.category||'').toLocaleLowerCase(),txt=card.innerText.toLocaleLowerCase();const catOk=active==='all'||cat.includes(active.toLocaleLowerCase())||(active==='خوی'&&/خوی|آذربایجان/.test(txt));card.hidden=!(catOk&&txt.includes(q));}});}}
+buttons.forEach(b=>b.addEventListener('click',()=>{{active=b.dataset.filter;buttons.forEach(x=>x.classList.toggle('active',x===b));applyFilters();}}));
 search.addEventListener('input',applyFilters);
 </script>
 </body></html>'''
