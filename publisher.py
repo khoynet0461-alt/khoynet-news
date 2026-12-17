@@ -78,9 +78,9 @@ def save_state(state):
 
 def normalize_title(value):
     value = clean(value).lower()
-    value = re.sub(r"[\\u0640\\u064b-\\u065f\\u0670]", "", value)
+    value = re.sub(r"[\u0640-\u065f\u0670]", "", value)
     value = value.replace("ي", "ی").replace("ك", "ک")
-    value = re.sub(r"[^\w\s]", " ", value)
+    value = re.sub(r"[\u0640-\u065f\u0670]", "", value)
     return re.sub(r"\s+", " ", value).strip()
 
 def fetch_candidates(seen):
