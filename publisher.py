@@ -392,7 +392,6 @@ search.addEventListener('input',applyFilters);
     with open(os.path.join(SITE_DIR, "robots.txt"), "w", encoding="utf-8") as f:
         f.write("User-agent: *\nAllow: /\nSitemap: https://khoynet0461-alt.github.io/khoynet-news/sitemap.xml\n")
     sitemap_urls = ['https://khoynet0461-alt.github.io/khoynet-news/']
-    sitemap_urls += [f'https://khoynet0461-alt.github.io/khoynet-news/#news-{p.get("slug","")}' for p in posts]
     sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>{html.escape(u)}</loc></url>' for u in sitemap_urls) + '</urlset>'
     with open(os.path.join(SITE_DIR, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write(sitemap)
