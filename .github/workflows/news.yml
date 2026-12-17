@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "*/30 * * * *"
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "publisher.py"
+      - ".github/workflows/news.yml"
 
 permissions:
   contents: write
