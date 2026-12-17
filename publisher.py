@@ -177,7 +177,7 @@ def ai_article(item):
         "source_url": item["link"],
         "published_at": item["published"],
     }
-    instructions = """تو دبیر خبر رسانه محلی خوی.نت هستی. فقط بر اساس داده‌های منبع بنویس؛ هیچ تاریخ، مبلغ، مهلت، شرط ثبت‌نام، نام مقام یا جزئیات تازه‌ای اختراع نکن. اگر متن منبع برای تهیه خبر کافی نیست یا خبر تکراری/تبلیغاتی/نامرتبط است، فقط JSON با publish=false بده. خبر را فارسی روان، دقیق و کوتاه بنویس. برای خبرهای ثبت‌نام و استخدام، اگر مهلت یا شرایط در متن منبع نیامده، صریحاً بنویس «جزئیات و مهلت را در اطلاعیه رسمی بررسی کنید» و لینک منبع را بیاور. متن را کپی نکن؛ خلاصه و بازنویسی کن. HTML ساده مجاز است. خروجی فقط JSON با کلیدهای publish (boolean), title (string), body (string), category (string) باشد. body باید خبر، زمان انتشار منبع، نام منبع و لینک مستقیم منبع را داشته باشد. هیچ ادعایی درباره تأیید مستقل خبر نکن."""
+    instructions = """تو دبیر خبر رسانه محلی خوی.نت هستی. فقط بر اساس داده‌های منبع بنویس؛ هیچ تاریخ، مبلغ، مهلت، شرط ثبت‌نام، نام مقام یا جزئیات تازه‌ای اختراع نکن. اگر متن منبع برای تهیه خبر کافی نیست یا خبر تکراری/تبلیغاتی/نامرتبط است، فقط JSON با publish=false بده. خبر را فارسی روان، دقیق و کوتاه بنویس. برای خبرهای ثبت‌نام و استخدام، اگر مهلت یا شرایط در متن منبع نیامده، صریحاً بنویس «جزئیات و مهلت را در اطلاعیه رسمی بررسی کنید» و لینک منبع را بیاور. متن را کپی نکن؛ خلاصه و بازنویسی کن. HTML ساده مجاز است. خروجی فقط JSON با کلیدهای publish (boolean), title (string), body (string), category (string) باشد. body فقط شامل تیتر و خلاصه خبر به فارسی روان باشد؛ نام منبع و لینک را داخل متن تکرار نکن، چون سامانه آن‌ها را جداگانه نمایش می‌دهد. هیچ عنوان انگلیسی یا نام فایل را عیناً به‌عنوان تیتر فارسی منتشر نکن. هیچ ادعایی درباره تأیید مستقل خبر نکن."""
     r = requests.post(
         "https://api.openai.com/v1/chat/completions",
         headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
@@ -195,17 +195,18 @@ def ai_article(item):
     if r.status_code == 429 or AI_RATE_LIMITED:
         AI_RATE_LIMITED = True
         print("OpenAI returned 429; publishing an attributed RSS summary instead of dropping the news.")
-        safe_title = html.escape(item["title"])
+        # در حالت محدودیت هوش مصنوعی، عنوان انگلیسی یا نام فایل PDF را منتشر نکن.
+        raw_title = clean(item["title"])
+        if not re.search(r"[آ-ی]", raw_title) or re.search(r"(?i)\\.pdf\\b|registration_manual|manual", raw_title):
+            print("Skipped non-Persian or filename-like headline during AI rate limit:", raw_title[:100])
+            return None
         safe_summary = html.escape(item["summary"])
-        safe_source = html.escape(item["source"])
-        safe_url = html.escape(item["link"], quote=True)
         body = (
-            f"<p><strong>{safe_title}</strong></p>"
             f"<p>{safe_summary}</p>"
-            f"<p>این مطلب خلاصه‌ای از منبع خبری است و جزئیات آن مستقلاً تأیید نشده است.</p>"
-            f"<p>منبع: {safe_source} | <a href=\"{safe_url}\">مشاهده خبر اصلی</a></p>"
+            "<p>برای اطلاع از جزئیات و مهلت‌ها، اطلاعیه رسمی را بررسی کنید.</p>"
         )
-        return {"title": item["title"][:180], "description": body, "categories": ["اخبار و اطلاعیه‌ها"]}
+        return {"title": raw_title[:180], "description": body, "categories": ["اخبار و اطلاعیه‌ها"]}
+
     r.raise_for_status()
     data = json.loads(r.json()["choices"][0]["message"]["content"])
     if not data.get("publish"):
@@ -214,11 +215,7 @@ def ai_article(item):
     body = data.get("body", "").strip()
     if not title or len(body) < 100:
         return None
-    footer = (
-        '<hr><p><strong>خوی.نت</strong> | رسانه اطلاع‌رسانی خوی</p>'
-        '<p>این مطلب بر پایه اطلاعات منبع پیوندشده تهیه شده است. پیش از اقدام، اطلاعیه اصلی را بررسی کنید.</p>'
-    )
-    body += footer
+    # منبع و پیوند اصلی فقط در بخش جداگانه کارت خبر نمایش داده می‌شود.
     return {"title": title[:180], "description": body, "categories": [data.get("category", "اخبار") or "اخبار"]}
 
 def probe_blogfa_endpoint():
