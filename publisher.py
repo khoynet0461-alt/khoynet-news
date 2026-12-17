@@ -310,9 +310,8 @@ def publish_to_site(post, item):
     os.makedirs(SITE_DIR, exist_ok=True)
     posts = load_site_posts()
     slug = hashlib.sha256(item["link"].encode("utf-8")).hexdigest()[:16]
-    if any(p.get("slug") == slug for p in posts):
-        return slug
-    posts.insert(0, {
+    if not any(p.get("slug") == slug for p in posts):
+        posts.insert(0, {
         "slug": slug,
         "title": post["title"],
         "body": post["description"],
@@ -353,68 +352,68 @@ def publish_to_site(post, item):
 <meta property="og:url" content="https://khoynet0461-alt.github.io/khoynet-news/">
 <meta name="theme-color" content="#102b35">
 <style>
-:root{{--ink:#172b33;--muted:#667780;--teal:#126b68;--gold:#d7a84b;--paper:#f4f6f4;--line:#e3e9e6}}
+:root{{--ink:#f4ead2;--muted:#b7aa8c;--teal:#d6a944;--gold:#e5b94f;--paper:#090909;--line:#342b18;--panel:#15130f}}
 *{{box-sizing:border-box}}
 html{{scroll-behavior:smooth}}
 body{{margin:0;background:var(--paper);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.9}}
 a{{color:var(--teal);text-decoration:none}}
-.topbar{{background:#0c2028;color:#dce8e6;font-size:12px;padding:7px 16px;text-align:center}}
-header{{background:linear-gradient(125deg,#102b35,#155b58);color:#fff;padding:32px 18px 26px}}
+.topbar{{background:#050505;color:#d8bd7b;font-size:12px;padding:7px 16px;text-align:center}}
+header{{background:radial-gradient(ellipse at 75% 20%,#29200d 0%,#0a0907 42%,#050505 100%);color:#fff;padding:32px 18px 26px}}
 .head-inner{{max-width:1120px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap}}
 .brand{{display:flex;align-items:center;gap:14px}}
-.logo{{width:58px;height:58px;border:1px solid #ffffff55;border-radius:18px;display:grid;place-items:center;color:var(--gold);font-size:27px;font-weight:bold}}
-h1{{font-size:32px;margin:0;letter-spacing:-1px}}
-.tagline{{margin:3px 0 0;color:#d4e4df;font-size:14px}}
-.head-note{{border-right:3px solid var(--gold);padding-right:13px;color:#e8efeb;font-size:13px}}
-nav{{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;box-shadow:0 3px 12px #102b3508}}
+.logo{{display:none}}
+h1{{font-size:42px;margin:0;letter-spacing:-1px;color:#e5b94f;text-shadow:0 2px 18px #d7a84b33}}
+.tagline{{margin:3px 0 0;color:#c7b27a;font-size:14px;letter-spacing:4px;direction:ltr;text-align:right}}
+.head-note{{border-right:3px solid var(--gold);padding-right:13px;color:#d8c99f;font-size:13px}}
+nav{{background:#11100d;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;box-shadow:0 3px 12px #102b3508}}
 .nav-inner{{max-width:1120px;margin:auto;padding:0 14px;display:flex;gap:7px;overflow:auto;white-space:nowrap}}
-nav a{{padding:13px 12px;color:#36515a;font-size:13px}}
+nav a{{padding:13px 12px;color:#d6c69c;font-size:13px}}
 nav a:hover{{color:var(--teal)}}
 .wrap{{max-width:1120px;margin:26px auto;padding:0 15px}}
-.hero{{background:#fff;border:1px solid var(--line);border-radius:20px;padding:23px 25px;margin-bottom:22px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}}
+.hero{{background:linear-gradient(120deg,#1b170e,#11100d);border:1px solid #59451d;border-radius:20px;padding:23px 25px;margin-bottom:22px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}}
 .hero h2{{margin:0 0 5px;font-size:22px}}
 .hero p{{margin:0;color:var(--muted);font-size:14px}}
-.pill{{display:inline-block;background:#e8f2ef;color:#155b58;border-radius:30px;padding:7px 13px;font-size:12px}}
+.pill{{display:inline-block;background:#332711;color:#edc45e;border-radius:30px;padding:7px 13px;font-size:12px}}
 .layout{{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:20px;align-items:start}}
 .section-title{{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 13px}}
 .section-title h2{{font-size:20px;margin:0}}
-.search{{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;font-size:13px;margin-bottom:12px;outline-color:var(--teal)}}
+.search{{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#15130f;color:#f4ead2;font:inherit;font-size:13px;margin-bottom:12px;outline-color:var(--teal)}}
 .filters{{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:15px}}
-.filter{{border:1px solid var(--line);background:#fff;color:#36515a;border-radius:30px;padding:7px 12px;font:inherit;font-size:12px;cursor:pointer}}
-.filter.active,.filter:hover{{background:var(--teal);border-color:var(--teal);color:#fff}}
-.post{{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 21px;margin-bottom:14px;box-shadow:0 5px 20px #102b3506}}
-.post h2{{font-size:18px;line-height:1.8;margin:8px 0 10px;color:#18343d}}
+.filter{{border:1px solid var(--line);background:#15130f;color:#d6c69c;border-radius:30px;padding:7px 12px;font:inherit;font-size:12px;cursor:pointer}}
+.filter.active,.filter:hover{{background:#b88a2e;border-color:#b88a2e;color:#090909}}
+.post{{background:#15130f;border:1px solid #3b301b;border-radius:16px;padding:20px 21px;margin-bottom:14px;box-shadow:0 5px 20px #102b3506}}
+.post h2{{font-size:18px;line-height:1.8;margin:8px 0 10px;color:#f0d48c}}
 .meta{{display:flex;gap:12px;align-items:center;color:var(--muted);font-size:11px}}
-.meta span:first-child{{background:#edf5f2;color:#17625d;padding:2px 9px;border-radius:20px}}
+.meta span:first-child{{background:#342912;color:#e4b64c;padding:2px 9px;border-radius:20px}}
 .body{{font-size:14px;overflow-wrap:anywhere}}
 .body img{{max-width:100%;height:auto;border-radius:10px}}
 .body a{{text-decoration:underline}}
 .source{{border-top:1px solid #eef1ef;padding-top:10px;margin:14px 0 0;color:var(--muted);font-size:12px}}
-.side-card{{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}}
+.side-card{{background:#15130f;border:1px solid #3b301b;border-radius:16px;padding:18px;margin-bottom:14px}}
 .side-card h3{{font-size:16px;margin:0 0 12px}}
-.side-card p,.side-card li{{font-size:13px;color:#53656b;margin:5px 0}}
+.side-card p,.side-card li{{font-size:13px;color:#c1b797;margin:5px 0}}
 .side-card ul{{padding-right:18px;margin:0}}
 .contact-line{{display:block;padding:8px 0;border-bottom:1px solid #eef1ef;font-size:13px;direction:rtl}}
 .contact-line:last-child{{border:0}}
 .service-tags{{display:flex;flex-wrap:wrap;gap:6px}}
-.service-tags span{{background:#f0f4f2;padding:5px 8px;border-radius:8px;font-size:11px;color:#48615f}}
-.empty{{background:#fff;border:1px dashed #cbd8d2;border-radius:16px;padding:30px;text-align:center;color:var(--muted)}}
-footer{{background:#0c2028;color:#d5e2de;margin-top:35px;padding:25px 16px;text-align:center;font-size:12px}}
-footer strong{{color:#fff;font-size:16px}}
+.service-tags span{{background:#302715;padding:5px 8px;border-radius:8px;font-size:11px;color:#e4c578}}
+.empty{{background:#15130f;border:1px dashed #8a6a2c;border-radius:16px;padding:30px;text-align:center;color:var(--muted)}}
+footer{{background:#050505;color:#cdbb8d;margin-top:35px;padding:25px 16px;text-align:center;font-size:12px}}
+footer strong{{color:#e5b94f;font-size:20px}}
 @media(max-width:760px){{.layout{{grid-template-columns:1fr}}.head-note{{display:none}}header{{padding:25px 16px}}h1{{font-size:27px}}.hero{{padding:18px}}.post{{padding:17px}}}}
 </style>
 </head>
 <body>
-<div class="topbar">رسانه محلی خوی | اخبار، اطلاعیه‌ها و خدمات اینترنتی</div>
+<div class="topbar">خوی.نت | اخبار خوی، آذربایجان و خدمات اینترنتی</div>
 <header><div class="head-inner">
-<div class="brand"><div class="logo">خ</div><div><h1>خوی.نت</h1><p class="tagline">صدای خبرهای خوی و آذربایجان؛ سریع، روشن و کاربردی</p></div></div>
+<div class="brand"><div><h1>خوی.نت</h1><p class="tagline">Khoy.net</p></div></div>
 <div class="head-note">اخبار روز • فرصت‌های ثبت‌نام • استخدامی‌ها • فناوری</div>
 </div></header>
 <nav><div class="nav-inner">
 <a href="#latest">آخرین خبرها</a><a href="#services">خدمات کافی‌نت</a><a href="#local">اخبار خوی و آذربایجان</a><a href="#contact">تماس با ما</a>
 </div></nav>
 <div class="wrap">
-<section class="hero"><div><h2>به پایگاه خبری خوی.نت خوش آمدید</h2><p>خبرهای مهم و اطلاعیه‌های کاربردی را یک‌جا دنبال کنید.</p></div><span class="pill">به‌روزرسانی خودکار هر ۳۰ دقیقه</span></section>
+<section class="hero"><div><h2>خبرهای مهم خوی و آذربایجان، یک‌جا و به‌روز</h2><p>استخدامی‌ها، ثبت‌نام‌ها، اطلاعیه‌های رسمی و تازه‌های فناوری را دنبال کنید.</p></div><span class="pill">به‌روزرسانی خودکار هر ۳۰ دقیقه</span></section>
 <div class="layout">
 <section id="latest">
 <div class="section-title"><h2>آخرین خبرها و اطلاعیه‌ها</h2><span class="pill">{len(posts)} مطلب</span></div>
@@ -515,8 +514,7 @@ def main():
             {"title": "خوی.نت", "description": "اخبار و اطلاعیه‌های تازه به‌زودی منتشر می‌شوند.", "categories": ["اطلاعیه"]},
             {"link": "https://khoynet.blogfa.com/", "source": "خوی.نت", "published": datetime.now(timezone.utc).isoformat()}
         )
-    print(
-        f"Run complete. Site posts: {site_published}; Blogfa posts: {blogfa_published}; "
+    # Rebuild the homepage on every run, even when no new article was found.\n    current_posts = load_site_posts()\n    if current_posts:\n        latest = current_posts[0]\n        publish_to_site(\n            {"title": latest.get("title", "خوی.نت"), "description": latest.get("body", ""), "categories": [latest.get("category", "اخبار")]},\n            {"link": latest.get("source_url", "https://khoynet.blogfa.com/"), "source": latest.get("source", "خوی.نت"), "published": latest.get("source_published", datetime.now(timezone.utc).isoformat())}\n        )\n    print(\n        f"Run complete. Site posts: {site_published}; Blogfa posts: {blogfa_published}; "
         f"Blogfa pending retries: {len(state.get('blogfa_pending', []))}; "
         f"candidate items checked: {len(candidates)}."
     )
