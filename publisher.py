@@ -12,6 +12,7 @@ POSTS_FILE = os.path.join(SITE_DIR, "posts.json")
 MAX_POSTS_PER_RUN = 5
 MAX_AGE_HOURS = 72
 AI_RATE_LIMITED = False
+BLOGFA_ENDPOINT = os.environ.get("BLOGFA_ENDPOINT", "https://www.blogfa.com/api/metaweblog.ashx").strip()
 
 QUERIES = [
     # استخدام و آزمون‌های استخدامی؛ هم خبر شروع، هم دفترچه، اصلاحیه، تمدید، کارت و نتایج
@@ -263,46 +264,41 @@ class BlogfaSafeTransport(xmlrpc.client.SafeTransport):
         headers.append(("Accept", "*/*"))
         super().send_headers(connection, headers)
 
-def validate_blogfa_login():
-    """Check Blogfa credentials without creating or publishing any post."""
+class BlogfaSafeTransport(xmlrpc.client.SafeTransport):
+    def send_headers(self, connection, headers):
+        headers.append(("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"))
+        headers.append(("Accept", "*/*"))
+        super().send_headers(connection, headers)
+
+
+def publish_to_blogfa(post):
+    if not os.environ.get("BLOGFA_USERNAME", "").strip() or not os.environ.get("BLOGFA_PASSWORD", "").strip():
+        raise RuntimeError("BLOGFA_USERNAME or BLOGFA_PASSWORD secret is missing.")
     username = os.environ["BLOGFA_USERNAME"].strip()
     password = os.environ["BLOGFA_PASSWORD"].strip()
-    try:
-        server = xmlrpc.client.ServerProxy(
-            BLOGFA_ENDPOINT, transport=BlogfaSafeTransport(), allow_none=True, use_datetime=True
-        )
-        blogs = server.blogger.getUsersBlogs("", username, password)
-    except xmlrpc.client.Fault as exc:
-        raise RuntimeError(
-            f"Blogfa login failed (XML-RPC {exc.faultCode}): {exc.faultString}"
-        ) from exc
-    except Exception as exc:
-        raise RuntimeError(
-            f"Could not connect to Blogfa XML-RPC endpoint: {type(exc).__name__}: {exc}"
-        ) from exc
-
-    if not blogs:
-        raise RuntimeError(
-            "Blogfa accepted the request but returned no blogs for this account. "
-            "Check BLOGFA_USERNAME and the blog account."
-        )
-
-    blog_name = blogs[0].get("blogName") or blogs[0].get("url") or "Blogfa blog"
-    print(f"Blogfa login check: OK; accessible blog: {blog_name}")
-    print("Blogfa test is read-only: no post was created or published.")
-    return blogs[0].get("blogid") or "khoynet"
-
-
-def publish(post):
-    username = os.environ["BLOGFA_USERNAME"]
-    password = os.environ["BLOGFA_PASSWORD"]
     server = xmlrpc.client.ServerProxy(BLOGFA_ENDPOINT, transport=BlogfaSafeTransport(), allow_none=True, use_datetime=True)
     blogs = server.blogger.getUsersBlogs("", username, password)
     if not blogs:
-        raise RuntimeError("Blogfa did not return a blog for this account.")
+        raise RuntimeError("Blogfa returned no blogs for this account.")
     blogid = blogs[0].get("blogid") or "khoynet"
-    post["dateCreated"] = datetime.now(timezone.utc).replace(tzinfo=None)
-    return server.metaWeblog.newPost(blogid, username, password, post, True)
+    try:
+        recent = server.metaWeblog.getRecentPosts(blogid, username, password, 50)
+        wanted = normalize_title(post["title"])
+        if any(normalize_title(p.get("title", "")) == wanted for p in recent):
+            print("Blogfa duplicate check: title already exists; skipped.")
+            return "already-published"
+    except Exception as exc:
+        print("Blogfa recent-post duplicate check unavailable:", type(exc).__name__)
+    content = {
+        "title": post["title"],
+        "description": post["description"],
+        "categories": post.get("categories") or ["اخبار"],
+        "dateCreated": datetime.now(timezone.utc).replace(tzinfo=None),
+    }
+    post_id = server.metaWeblog.newPost(blogid, username, password, content, True)
+    print(f"Published to Blogfa: {post['title']} (id: {post_id})")
+    return str(post_id)
+
 
 def load_site_posts():
     try:
@@ -474,10 +470,23 @@ def main():
     validate_openai_key()
     state = load_state()
     seen = set(state.get("seen", []))
+    pending = state.get("blogfa_pending", [])
+    remaining_pending = []
+
+    # Retry articles waiting for Blogfa independently of new collection.
+    for queued in pending:
+        try:
+            publish_to_blogfa(queued["post"])
+        except Exception as exc:
+            print(f"Blogfa retry failed: {type(exc).__name__}: {exc}")
+            remaining_pending.append(queued)
+    state["blogfa_pending"] = remaining_pending
+
     candidates = fetch_candidates(seen)
-    published = 0
+    site_published = 0
+    blogfa_published = 0
     for item in candidates:
-        if published >= MAX_POSTS_PER_RUN:
+        if site_published >= MAX_POSTS_PER_RUN:
             break
         try:
             post = ai_article(item)
@@ -485,21 +494,35 @@ def main():
                 seen.add(item["key"])
                 continue
             post_id = publish_to_site(post, item)
-            print(f"Published to Khoynet public news site: {post['title']} (id: {post_id})")
+            print(f"Published to Khoynet site: {post['title']} (id: {post_id})")
+            site_published += 1
             seen.add(item["key"])
-            published += 1
+            try:
+                publish_to_blogfa(post)
+                blogfa_published += 1
+            except Exception as exc:
+                print(f"Blogfa publish failed; queued for retry: {type(exc).__name__}: {exc}")
+                state.setdefault("blogfa_pending", []).append({
+                    "post": post,
+                    "source_url": item["link"],
+                    "queued_at": datetime.now(timezone.utc).isoformat()
+                })
             time.sleep(2)
         except Exception as exc:
             print(f"Could not process {item['link']}: {type(exc).__name__}: {exc}")
+
     state["seen"] = list(seen)
     save_state(state)
-    # Keep an index available even on runs where no new articles are found.
     if not os.path.exists(os.path.join(SITE_DIR, "index.html")):
         publish_to_site(
             {"title": "خوی.نت", "description": "اخبار و اطلاعیه‌های تازه به‌زودی منتشر می‌شوند.", "categories": ["اطلاعیه"]},
             {"link": "https://khoynet.blogfa.com/", "source": "خوی.نت", "published": datetime.now(timezone.utc).isoformat()}
         )
-    print(f"Run complete. Published {published} new articles to the public site; checked {len(candidates)} candidates.")
+    print(
+        f"Run complete. Site posts: {site_published}; Blogfa posts: {blogfa_published}; "
+        f"Blogfa pending retries: {len(state.get('blogfa_pending', []))}; "
+        f"candidate items checked: {len(candidates)}."
+    )
 
 if __name__ == "__main__":
     main()
