@@ -157,9 +157,14 @@ def probe_blogfa_endpoint():
                 headers=headers, allow_redirects=False, timeout=20
             )
             snippet = clean(response.text)[:220]
+            location = response.headers.get("Location", "")
+            from urllib.parse import urlsplit
+            parsed = urlsplit(location)
+            safe_location = (parsed.scheme + "://" + parsed.netloc + parsed.path) if parsed.scheme else parsed.path
             print(
                 "Blogfa HTTPS probe:", label,
                 "status=", response.status_code,
+                "location=", safe_location or "(none)",
                 "content_type=", response.headers.get("Content-Type", "(none)"),
                 "body=", snippet or "(empty)"
             )
