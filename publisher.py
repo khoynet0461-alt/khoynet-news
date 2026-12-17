@@ -509,12 +509,21 @@ def main():
 
     state["seen"] = list(seen)
     save_state(state)
-    if not os.path.exists(os.path.join(SITE_DIR, "index.html")):
+    if not load_site_posts():
         publish_to_site(
             {"title": "خوی.نت", "description": "اخبار و اطلاعیه‌های تازه به‌زودی منتشر می‌شوند.", "categories": ["اطلاعیه"]},
             {"link": "https://khoynet.blogfa.com/", "source": "خوی.نت", "published": datetime.now(timezone.utc).isoformat()}
         )
-    # Rebuild the homepage on every run, even when no new article was found.\n    current_posts = load_site_posts()\n    if current_posts:\n        latest = current_posts[0]\n        publish_to_site(\n            {"title": latest.get("title", "خوی.نت"), "description": latest.get("body", ""), "categories": [latest.get("category", "اخبار")]},\n            {"link": latest.get("source_url", "https://khoynet.blogfa.com/"), "source": latest.get("source", "خوی.نت"), "published": latest.get("source_published", datetime.now(timezone.utc).isoformat())}\n        )\n    print(\n        f"Run complete. Site posts: {site_published}; Blogfa posts: {blogfa_published}; "
+    # Rebuild the homepage on every run, even when no new article was found.
+    current_posts = load_site_posts()
+    if current_posts:
+        latest = current_posts[0]
+        publish_to_site(
+            {"title": latest.get("title", "خوی.نت"), "description": latest.get("body", ""), "categories": [latest.get("category", "اخبار")]},
+            {"link": latest.get("source_url", "https://khoynet.blogfa.com/"), "source": latest.get("source", "خوی.نت"), "published": latest.get("source_published", datetime.now(timezone.utc).isoformat())}
+        )
+    print(
+        f"Run complete. Site posts: {site_published}; Blogfa posts: {blogfa_published}; "
         f"Blogfa pending retries: {len(state.get('blogfa_pending', []))}; "
         f"candidate items checked: {len(candidates)}."
     )
