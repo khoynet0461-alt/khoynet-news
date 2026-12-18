@@ -305,6 +305,37 @@ def load_site_posts():
     except Exception:
         return []
 
+def dual_date(value):
+    """Return a readable Iranian Solar Hijri date and its Gregorian equivalent."""
+    try:
+        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        dt = dt.astimezone(timezone(timedelta(hours=3, minutes=30)))
+        gy, gm, gd = dt.year, dt.month, dt.day
+        g_days = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]
+        gy2 = gy + 1 if gm > 2 else gy
+        days = 355666 + 365 * gy + (gy2 + 3) // 4 - (gy2 + 99) // 100 + (gy2 + 399) // 400 + gd + g_days[gm - 1]
+        jy = -1595 + 33 * (days // 12053)
+        days %= 12053
+        jy += 4 * (days // 1461)
+        days %= 1461
+        if days > 365:
+            jy += (days - 1) // 365
+            days = (days - 1) % 365
+        if days < 186:
+            jm, jd = 1 + days // 31, 1 + days % 31
+        else:
+            jm, jd = 7 + (days - 186) // 30, 1 + (days - 186) % 30
+        months = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"]
+        fa = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
+        jalali = f"{jd} {months[jm - 1]} {jy}".translate(fa)
+        gregorian = dt.strftime("%Y/%m/%d").translate(fa)
+        return f"{jalali} | {gregorian}"
+    except Exception:
+        return "تاریخ نامشخص"
+
+
 def publish_to_site(post, item):
     """Publish a permanent, public article to the GitHub Pages site."""
     os.makedirs(SITE_DIR, exist_ok=True)
@@ -328,7 +359,7 @@ def publish_to_site(post, item):
     for p in posts:
         title = html.escape(p.get("title", "خبر"))
         category = html.escape(p.get("category", "اخبار"))
-        date = html.escape((p.get("published", "")[:10]))
+        date = html.escape(dual_date(p.get("published", "")))
         body = p.get("body", "")
         cards.append(
             f'<article class="post" data-category="{category}">'
@@ -357,7 +388,7 @@ def publish_to_site(post, item):
 html{{scroll-behavior:smooth}}
 body{{margin:0;background:var(--paper);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.9}}
 a{{color:var(--teal);text-decoration:none}}
-.topbar{{background:#050505;color:#d8bd7b;font-size:12px;padding:7px 16px;text-align:center}}
+.topbar{{background:#050505;color:#d8bd7b;font-size:12px;padding:8px 16px;text-align:center;display:flex;justify-content:center;gap:16px;flex-wrap:wrap}} .today-date{{color:#f1d48b}}
 header{{background:radial-gradient(ellipse at 75% 20%,#29200d 0%,#0a0907 42%,#050505 100%);color:#fff;padding:32px 18px 26px}}
 .head-inner{{max-width:1120px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap}}
 .brand{{display:flex;align-items:center;gap:14px}}
@@ -383,7 +414,7 @@ nav a:hover{{color:var(--teal)}}
 .filter.active,.filter:hover{{background:#b88a2e;border-color:#b88a2e;color:#090909}}
 .post{{background:#15130f;border:1px solid #3b301b;border-radius:16px;padding:20px 21px;margin-bottom:14px;box-shadow:0 5px 20px #102b3506}}
 .post h2{{font-size:18px;line-height:1.8;margin:8px 0 10px;color:#f0d48c}}
-.meta{{display:flex;gap:12px;align-items:center;color:var(--muted);font-size:11px}}
+.meta{{display:flex;gap:12px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:11px}} .meta span:nth-child(2){{color:#e7d7ad;font-weight:600}}
 .meta span:first-child{{background:#342912;color:#e4b64c;padding:2px 9px;border-radius:20px}}
 .body{{font-size:14px;overflow-wrap:anywhere}}
 .body img{{max-width:100%;height:auto;border-radius:10px}}
@@ -404,7 +435,7 @@ footer strong{{color:#e5b94f;font-size:20px}}
 </style>
 </head>
 <body>
-<div class="topbar">خوی.نت | اخبار خوی، آذربایجان و خدمات اینترنتی</div>
+<div class="topbar">خوی.نت | اخبار خوی، آذربایجان و خدمات اینترنتی <span class="today-date">امروز: {html.escape(dual_date(datetime.now(timezone.utc).isoformat()))}</span></div>
 <header><div class="head-inner">
 <div class="brand"><div><h1>خوی.نت</h1><p class="tagline">Khoy.net</p></div></div>
 <div class="head-note">اخبار روز • فرصت‌های ثبت‌نام • استخدامی‌ها • فناوری</div>
